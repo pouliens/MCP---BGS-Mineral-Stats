@@ -447,9 +447,7 @@ class SearchCommoditiesInput(BaseModel):
 # ============================================================================
 
 
-@mcp.tool(
-    readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=True
-)
+@mcp.tool()
 async def get_commodity_data(input: CommodityDataInput) -> str:
     """
     Get production, imports, and exports data for a mineral commodity.
@@ -565,7 +563,7 @@ async def get_commodity_data(input: CommodityDataInput) -> str:
         )
 
 
-@mcp.tool(readOnlyHint=True, destructiveHint=False, idempotentHint=True)
+@mcp.tool()
 async def search_commodities(input: SearchCommoditiesInput) -> str:
     """
     List available mineral commodities or search by keyword.
@@ -625,9 +623,7 @@ async def search_commodities(input: SearchCommoditiesInput) -> str:
     return "\n".join(output)
 
 
-@mcp.tool(
-    readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=True
-)
+@mcp.tool()
 async def get_capabilities() -> str:
     """
     Get information about the BGS World Mineral Statistics WFS service.

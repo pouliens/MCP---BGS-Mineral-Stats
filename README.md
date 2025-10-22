@@ -22,14 +22,14 @@ Add to your Claude Desktop config file:
 {
   "mcpServers": {
     "bgs-minerals": {
-      "command": "python",
-      "args": ["C:\\path\\to\\bgs-mineral-stats\\server.py"]
+      "command": "fastmcp",
+      "args": ["run", "D:\\path\\to\\bgs-mineral-stats\\server.py"]
     }
   }
 }
 ```
 
-**Important**: Update the path to match your installation directory.
+**Important**: Replace `D:\\path\\to\\bgs-mineral-stats` with your actual installation directory.
 
 ### 3. Restart Claude Desktop
 
@@ -128,9 +128,9 @@ python -c "from fastmcp import FastMCP; print('OK')"
 ### Project Structure
 ```
 bgs-mineral-stats/
-├── server.py          # MCP server (682 lines)
+├── server.py          # MCP server (clean, production-ready)
 ├── requirements.txt   # Python dependencies
-└── README.md         # This file
+└── README.md         # Documentation
 ```
 
 ### Adding Commodities
