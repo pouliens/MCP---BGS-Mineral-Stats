@@ -23,7 +23,7 @@ import json
 # ============================================================================
 mcp = FastMCP("bgs-minerals")
 
-WFS_BASE_URL = "http://ogc2.bgs.ac.uk/cgi-bin/UKWM/ows"
+WFS_BASE_URL = "https://ogc2.bgs.ac.uk/cgi-bin/UKWM/ows"
 CHARACTER_LIMIT = 25000
 CURRENT_YEAR = datetime.now().year
 REQUEST_TIMEOUT = 30.0
@@ -82,7 +82,7 @@ async def fetch_wfs(
         **params,
     }
 
-    async with httpx.AsyncClient(timeout=REQUEST_TIMEOUT) as client:
+    async with httpx.AsyncClient(timeout=REQUEST_TIMEOUT, follow_redirects=True) as client:
         response = await client.get(WFS_BASE_URL, params=query_params)
         response.raise_for_status()
         return response.json()
@@ -649,7 +649,7 @@ async def get_capabilities() -> str:
 
 Service Information:
 --------------------
-Service URL: http://ogc2.bgs.ac.uk/cgi-bin/UKWM/ows
+Service URL: https://ogc2.bgs.ac.uk/cgi-bin/UKWM/ows
 Version: WFS 2.0.0
 Protocol: OGC Web Feature Service
 

@@ -1,7 +1,8 @@
 {
   "permissions": {
     "allow": [
-      "mcp__fastmcp__SearchFastMcp"
+      "mcp__fastmcp__SearchFastMcp",
+      "Bash(python -m py_compile:*)"
     ],
     "deny": [],
     "ask": []
