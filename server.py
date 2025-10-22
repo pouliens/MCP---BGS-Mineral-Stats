@@ -14,7 +14,7 @@ License: Open Government Licence
 from fastmcp import FastMCP
 from pydantic import BaseModel, Field, field_validator
 import httpx
-from typing import Literal, Optional
+from typing import Literal, Optional, Any
 from datetime import datetime
 import json
 
@@ -54,11 +54,10 @@ COMMODITY_URIS = {
 # SHARED UTILITIES
 # ============================================================================
 
+
 async def fetch_wfs(
-    stored_query_id: str,
-    params: dict,
-    output_format: str = "JSON"
-) -> dict:
+    stored_query_id: str, params: dict[str, str], output_format: str = "JSON"
+) -> Any:
     """
     Fetch data from BGS WFS service.
 
@@ -80,7 +79,7 @@ async def fetch_wfs(
         "request": "GetFeature",
         "STOREDQUERY_ID": stored_query_id,
         "outputFormat": output_format,
-        **params
+        **params,
     }
 
     async with httpx.AsyncClient(timeout=REQUEST_TIMEOUT) as client:
@@ -114,9 +113,7 @@ def find_commodity_uri(name: str) -> Optional[str]:
 
 
 def format_mineral_data(
-    data: dict,
-    commodity_name: str,
-    format_type: str = "concise"
+    data: dict[str, Any], commodity_name: str, format_type: str = "concise"
 ) -> str:
     """
     Format WFS response for LLM consumption.
@@ -146,45 +143,52 @@ def format_mineral_data(
 
         # Production
         if props.get("PROD_AMOUNT"):
-            production_data.append({
-                "year": year,
-                "country": country,
-                "amount": props["PROD_AMOUNT"],
-                "unit": props.get("PROD_UNIT", ""),
-                "commodity_type": props.get("ERML_COMMODITY", "")
-            })
+            production_data.append(
+                {
+                    "year": year,
+                    "country": country,
+                    "amount": props["PROD_AMOUNT"],
+                    "unit": props.get("PROD_UNIT", ""),
+                    "commodity_type": props.get("ERML_COMMODITY", ""),
+                }
+            )
 
         # Imports
         if props.get("IMP_AMOUNT"):
-            import_data.append({
-                "year": year,
-                "country": country,
-                "amount": props["IMP_AMOUNT"],
-                "unit": props.get("IMP_UNIT", ""),
-                "commodity_type": props.get("ERML_COMMODITY", "")
-            })
+            import_data.append(
+                {
+                    "year": year,
+                    "country": country,
+                    "amount": props["IMP_AMOUNT"],
+                    "unit": props.get("IMP_UNIT", ""),
+                    "commodity_type": props.get("ERML_COMMODITY", ""),
+                }
+            )
 
         # Exports
         if props.get("EXP_AMOUNT"):
-            export_data.append({
-                "year": year,
-                "country": country,
-                "amount": props["EXP_AMOUNT"],
-                "unit": props.get("EXP_UNIT", ""),
-                "commodity_type": props.get("ERML_COMMODITY", "")
-            })
+            export_data.append(
+                {
+                    "year": year,
+                    "country": country,
+                    "amount": props["EXP_AMOUNT"],
+                    "unit": props.get("EXP_UNIT", ""),
+                    "commodity_type": props.get("ERML_COMMODITY", ""),
+                }
+            )
 
     if format_type == "concise":
-        return _format_concise(commodity_name, production_data, import_data, export_data)
+        return _format_concise(
+            commodity_name, production_data, import_data, export_data
+        )
     else:
-        return _format_detailed(commodity_name, production_data, import_data, export_data)
+        return _format_detailed(
+            commodity_name, production_data, import_data, export_data
+        )
 
 
 def _format_concise(
-    commodity_name: str,
-    production_data: list,
-    import_data: list,
-    export_data: list
+    commodity_name: str, production_data: list, import_data: list, export_data: list
 ) -> str:
     """Format data in concise mode."""
     output = [f"{commodity_name.title()} Data Summary\n"]
@@ -199,8 +203,12 @@ def _format_concise(
         # Top producers
         country_totals = {}
         for d in production_data:
-            country_totals[d["country"]] = country_totals.get(d["country"], 0) + d["amount"]
-        top_producers = sorted(country_totals.items(), key=lambda x: x[1], reverse=True)[:5]
+            country_totals[d["country"]] = (
+                country_totals.get(d["country"], 0) + d["amount"]
+            )
+        top_producers = sorted(
+            country_totals.items(), key=lambda x: x[1], reverse=True
+        )[:5]
 
         output.append(f"\nProduction ({years[0]}-{years[-1]}):")
         output.append(f"  Total: {total_prod:,.0f} {production_data[0]['unit']}")
@@ -217,8 +225,12 @@ def _format_concise(
 
         country_totals = {}
         for d in import_data:
-            country_totals[d["country"]] = country_totals.get(d["country"], 0) + d["amount"]
-        top_importers = sorted(country_totals.items(), key=lambda x: x[1], reverse=True)[:5]
+            country_totals[d["country"]] = (
+                country_totals.get(d["country"], 0) + d["amount"]
+            )
+        top_importers = sorted(
+            country_totals.items(), key=lambda x: x[1], reverse=True
+        )[:5]
 
         output.append(f"\nImports:")
         output.append(f"  Total: {total_imp:,.0f} {import_data[0]['unit']}")
@@ -235,8 +247,12 @@ def _format_concise(
 
         country_totals = {}
         for d in export_data:
-            country_totals[d["country"]] = country_totals.get(d["country"], 0) + d["amount"]
-        top_exporters = sorted(country_totals.items(), key=lambda x: x[1], reverse=True)[:5]
+            country_totals[d["country"]] = (
+                country_totals.get(d["country"], 0) + d["amount"]
+            )
+        top_exporters = sorted(
+            country_totals.items(), key=lambda x: x[1], reverse=True
+        )[:5]
 
         output.append(f"\nExports:")
         output.append(f"  Total: {total_exp:,.0f} {export_data[0]['unit']}")
@@ -246,22 +262,23 @@ def _format_concise(
             percentage = (amount / total_exp) * 100
             output.append(f"    - {country}: {amount:,.0f} ({percentage:.1f}%)")
 
-    output.append(f"\nTotal records: {len(production_data) + len(import_data) + len(export_data)}")
+    output.append(
+        f"\nTotal records: {len(production_data) + len(import_data) + len(export_data)}"
+    )
 
     result = "\n".join(output)
 
     # Enforce character limit
     if len(result) > CHARACTER_LIMIT:
-        result = result[:CHARACTER_LIMIT - 100] + "\n\n[Output truncated due to size limit]"
+        result = (
+            result[: CHARACTER_LIMIT - 100] + "\n\n[Output truncated due to size limit]"
+        )
 
     return result
 
 
 def _format_detailed(
-    commodity_name: str,
-    production_data: list,
-    import_data: list,
-    export_data: list
+    commodity_name: str, production_data: list, import_data: list, export_data: list
 ) -> str:
     """Format data in detailed mode with year-by-year breakdown."""
     output = [f"{commodity_name.title()} Data - Detailed View\n"]
@@ -288,8 +305,12 @@ def _format_detailed(
             # Top 3 countries for this year
             country_amounts = {}
             for r in year_records:
-                country_amounts[r["country"]] = country_amounts.get(r["country"], 0) + r["amount"]
-            top_3 = sorted(country_amounts.items(), key=lambda x: x[1], reverse=True)[:3]
+                country_amounts[r["country"]] = (
+                    country_amounts.get(r["country"], 0) + r["amount"]
+                )
+            top_3 = sorted(country_amounts.items(), key=lambda x: x[1], reverse=True)[
+                :3
+            ]
 
             for country, amount in top_3:
                 output.append(f"  {country}: {amount:,.0f}")
@@ -313,8 +334,12 @@ def _format_detailed(
 
             country_amounts = {}
             for r in year_records:
-                country_amounts[r["country"]] = country_amounts.get(r["country"], 0) + r["amount"]
-            top_3 = sorted(country_amounts.items(), key=lambda x: x[1], reverse=True)[:3]
+                country_amounts[r["country"]] = (
+                    country_amounts.get(r["country"], 0) + r["amount"]
+                )
+            top_3 = sorted(country_amounts.items(), key=lambda x: x[1], reverse=True)[
+                :3
+            ]
 
             for country, amount in top_3:
                 output.append(f"  {country}: {amount:,.0f}")
@@ -338,8 +363,12 @@ def _format_detailed(
 
             country_amounts = {}
             for r in year_records:
-                country_amounts[r["country"]] = country_amounts.get(r["country"], 0) + r["amount"]
-            top_3 = sorted(country_amounts.items(), key=lambda x: x[1], reverse=True)[:3]
+                country_amounts[r["country"]] = (
+                    country_amounts.get(r["country"], 0) + r["amount"]
+                )
+            top_3 = sorted(country_amounts.items(), key=lambda x: x[1], reverse=True)[
+                :3
+            ]
 
             for country, amount in top_3:
                 output.append(f"  {country}: {amount:,.0f}")
@@ -348,7 +377,9 @@ def _format_detailed(
 
     # Enforce character limit
     if len(result) > CHARACTER_LIMIT:
-        result = result[:CHARACTER_LIMIT - 100] + "\n\n[Output truncated due to size limit]"
+        result = (
+            result[: CHARACTER_LIMIT - 100] + "\n\n[Output truncated due to size limit]"
+        )
 
     return result
 
@@ -357,33 +388,36 @@ def _format_detailed(
 # PYDANTIC MODELS
 # ============================================================================
 
+
 class CommodityDataInput(BaseModel):
     """Input model for get_commodity_data tool."""
+
+    model_config = {"str_strip_whitespace": True}
 
     commodity: str = Field(
         ...,
         description="Commodity name (e.g., 'copper', 'lithium', 'gold'). "
-                    "Use search_commodities tool to find available commodity names.",
+        "Use search_commodities tool to find available commodity names.",
         min_length=1,
-        examples=["copper", "lithium", "gold", "rare earth elements"]
+        examples=["copper", "lithium", "gold", "rare earth elements"],
     )
     year_from: int = Field(
         ...,
         ge=1970,
         le=CURRENT_YEAR,
         description=f"Start year for data range (1970-{CURRENT_YEAR})",
-        examples=[2020, 2015, 2010]
+        examples=[2020, 2015, 2010],
     )
     year_to: int = Field(
         ...,
         ge=1970,
         le=CURRENT_YEAR,
         description=f"End year for data range (1970-{CURRENT_YEAR})",
-        examples=[2022, 2023, 2024]
+        examples=[2022, 2023, 2024],
     )
     response_format: Literal["concise", "detailed"] = Field(
         default="concise",
-        description="Output format: 'concise' for summary, 'detailed' for year-by-year breakdown"
+        description="Output format: 'concise' for summary, 'detailed' for year-by-year breakdown",
     )
 
     @field_validator("year_to")
@@ -399,10 +433,12 @@ class CommodityDataInput(BaseModel):
 class SearchCommoditiesInput(BaseModel):
     """Input model for search_commodities tool."""
 
+    model_config = {"str_strip_whitespace": True}
+
     search_term: Optional[str] = Field(
         default=None,
         description="Optional keyword to filter commodities (case-insensitive)",
-        examples=["copper", "rare", "earth"]
+        examples=["copper", "rare", "earth"],
     )
 
 
@@ -410,11 +446,9 @@ class SearchCommoditiesInput(BaseModel):
 # TOOLS
 # ============================================================================
 
+
 @mcp.tool(
-    readOnlyHint=True,
-    destructiveHint=False,
-    idempotentHint=True,
-    openWorldHint=True
+    readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=True
 )
 async def get_commodity_data(input: CommodityDataInput) -> str:
     """
@@ -475,17 +509,18 @@ async def get_commodity_data(input: CommodityDataInput) -> str:
         if not commodity_uri:
             available = ", ".join(sorted(COMMODITY_URIS.keys()))
             return (
-                f"Error: Commodity '{input.commodity}' not found.\n\n"
-                f"Available commodities: {available}\n\n"
-                f"Try using the search_commodities tool to find the correct name, "
-                f"or use one of the exact names listed above."
+                f"Commodity '{input.commodity}' not recognized.\n\n"
+                f"**Next Steps:**\n"
+                f"1. Use search_commodities tool to find similar commodities\n"
+                f"2. Or try one of these exact names: {available}\n\n"
+                f"Example: get_commodity_data(commodity='copper', year_from=2020, year_to=2022)"
             )
 
         # Fetch data from WFS
         params = {
             "CGI_URL": commodity_uri,
             "YEAR-FROM": str(input.year_from),
-            "YEAR-TO": str(input.year_to)
+            "YEAR-TO": str(input.year_to),
         }
 
         data = await fetch_wfs("CommodityURIByYearRangeStoredQuery", params)
@@ -497,35 +532,40 @@ async def get_commodity_data(input: CommodityDataInput) -> str:
 
     except httpx.TimeoutException:
         return (
-            f"Error: Request timed out after {REQUEST_TIMEOUT} seconds.\n\n"
-            f"The BGS WFS service may be experiencing high load. "
-            f"Try again in a few moments, or try a smaller year range."
+            f"Request timed out after {REQUEST_TIMEOUT} seconds.\n\n"
+            f"**Next Steps:**\n"
+            f"1. Try a smaller year range (e.g., 3-5 years instead of {input.year_to - input.year_from + 1})\n"
+            f"2. Wait 30 seconds and retry the same request\n"
+            f"3. Use get_capabilities tool to check service status"
         )
     except httpx.HTTPError as e:
         return (
-            f"Error: Failed to fetch data from BGS WFS service.\n\n"
+            f"Failed to fetch data from BGS WFS service.\n\n"
             f"Details: {str(e)}\n\n"
-            f"The service may be temporarily unavailable. Try again later, "
-            f"or check service status at: https://www.bgs.ac.uk/technologies/web-services/"
+            f"**Next Steps:**\n"
+            f"1. Use get_capabilities tool to verify service is operational\n"
+            f"2. Try again in 1-2 minutes if service is under maintenance\n"
+            f"3. Check service status: https://www.bgs.ac.uk/technologies/web-services/"
         )
     except json.JSONDecodeError:
         return (
-            f"Error: Received invalid response from WFS service.\n\n"
-            f"The service may have returned an error message or unexpected format. "
-            f"Try using get_capabilities tool to verify service is operational."
+            f"Received invalid response from WFS service.\n\n"
+            f"**Next Steps:**\n"
+            f"1. Use get_capabilities tool to verify service is operational\n"
+            f"2. Try a different commodity or year range\n"
+            f"3. The service may be returning an error in HTML/XML format"
         )
     except Exception as e:
         return (
-            f"Error: Unexpected error occurred: {str(e)}\n\n"
-            f"Please report this issue if it persists."
+            f"Unexpected error occurred: {str(e)}\n\n"
+            f"**Next Steps:**\n"
+            f"1. Try the request again with the same parameters\n"
+            f"2. If error persists, try a different commodity or year range\n"
+            f"3. Report persistent issues to the user"
         )
 
 
-@mcp.tool(
-    readOnlyHint=True,
-    destructiveHint=False,
-    idempotentHint=True
-)
+@mcp.tool(readOnlyHint=True, destructiveHint=False, idempotentHint=True)
 async def search_commodities(input: SearchCommoditiesInput) -> str:
     """
     List available mineral commodities or search by keyword.
@@ -568,7 +608,9 @@ async def search_commodities(input: SearchCommoditiesInput) -> str:
                 f"Try a different search term, or call without search_term to see all available commodities."
             )
 
-        output = [f"Commodities matching '{input.search_term}' ({len(commodities)} found):\n"]
+        output = [
+            f"Commodities matching '{input.search_term}' ({len(commodities)} found):\n"
+        ]
     else:
         output = [f"Available Commodities ({len(commodities)} total):\n"]
 
@@ -576,16 +618,15 @@ async def search_commodities(input: SearchCommoditiesInput) -> str:
         output.append(f"  - {commodity}")
 
     output.append(f"\nUse these exact names in the get_commodity_data tool.")
-    output.append(f"Example: get_commodity_data(commodity='copper', year_from=2020, year_to=2022)")
+    output.append(
+        f"Example: get_commodity_data(commodity='copper', year_from=2020, year_to=2022)"
+    )
 
     return "\n".join(output)
 
 
 @mcp.tool(
-    readOnlyHint=True,
-    destructiveHint=False,
-    idempotentHint=True,
-    openWorldHint=True
+    readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=True
 )
 async def get_capabilities() -> str:
     """
